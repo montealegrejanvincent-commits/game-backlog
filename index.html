@@ -6,6 +6,8 @@
   <title>BACKLOG</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap">
   <link rel="stylesheet" href="style.css">
+  <script src="config.js" defer></script>
+  <script src="api.js" defer></script>
   <script src="db.js" defer></script>
   <script src="script.js" defer></script>
 </head>
@@ -17,6 +19,7 @@
     <nav aria-label="Main">
       <a href="#dashboard">Dashboard</a>
       <a href="#recent">Recent</a>
+      <a href="#add">Add game</a>
       <a href="#library">Library</a>
     </nav>
   </aside>
@@ -46,10 +49,21 @@
       <div><h2>Recently played</h2><ul id="recent-played"></ul></div>
     </section>
 
+    <section id="add" aria-labelledby="add-title">
+      <h2 id="add-title">Add a game</h2>
+      <form id="search-form" class="search">
+        <input id="search-input" type="search" aria-label="Game title" placeholder="Search by title" required>
+        <button>Search</button>
+      </form>
+      <p id="search-message" class="meta" role="status"></p>
+      <ul id="search-results" class="grid"></ul>
+    </section>
+
     <section id="library" aria-labelledby="library-title">
       <h2 id="library-title">Library</h2>
       <ul id="game-grid" class="grid"></ul>
     </section>
+    <p class="meta">Game data and images from <a href="https://rawg.io">RAWG</a>.</p>
   </main>
 </body>
 </html>

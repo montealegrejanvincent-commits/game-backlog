@@ -110,20 +110,45 @@
     document.querySelector(selector).replaceChildren(...rows);
   }
 
+  // Change status straight from the card.
+  function createStatusSelect(game) {
+    const select = createElement("select", `status status-${game.status.toLowerCase().replace(" ", "-")}`);
+    select.setAttribute("aria-label", `Status of ${game.title}`);
+    ["Backlog", "Playing", "Completed", "Dropped", "On Hold"]
+      .forEach((status) => select.add(new Option(status, status)));
+    select.value = game.status;
+    select.addEventListener("change", async () => {
+      const previous = game.status;
+      game.status = select.value;
+      try {
+        await gameDB.save(game);
+      } catch (error) {
+        game.status = previous;
+        alert("Could not save the new status.");
+      }
+      render();
+    });
+    return select;
+  }
+
   function createGameCard(game) {
     const card = createElement("li", "card");
     const body = createElement("div", "card-body");
     const footer = createElement("div", "card-footer");
 
     footer.append(
-      createElement("span", `status status-${game.status.toLowerCase().replace(" ", "-")}`, game.status),
+      createStatusSelect(game),
       createElement("span", "meta", `${game.hoursPlayed} h`)
     );
     body.append(
       createElement("h3", "", game.title),
-      createElement("p", "meta", `${game.genre}, ${game.platform.join(", ")}`),
+      createElement("p", "meta", `${game.genre}, ${game.platform.slice(0, 2).join(", ")}`),
       footer
     );
+    const edit = createElement("button", "", "Edit");
+    edit.setAttribute("aria-label", `Edit ${game.title}`);
+    edit.addEventListener("click", () => openForm(game));
+    body.append(edit);
     card.append(createCover(game), body);
     return card;
   }
@@ -162,6 +187,176 @@
       Number.isFinite(game.hoursPlayed) && game.hoursPlayed >= 0;
   }
 
+// ---------- RAWG import ----------
+  // Converts RAWG's data into the shape our app uses.
+  function fromRawg(data) {
+    return {
+      externalId: String(data.id),
+      releaseDate: data.released || "",
+      cover: data.background_image || "",
+      backgroundImage: data.background_image || "",
+    };
+  }
+
+  const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
+  const inLibrary = (result) => games.some((game) =>
+    game.externalId === String(result.id) || sameName(game.title, result.name));
+
+  async function addGame(result, button) {
+    button.disabled = true;
+    button.textContent = "Adding";
+    try {
+      const data = await rawg.details(result.id);
+      const names = (list) => (list || []).map((item) => item.name).join(", ");
+      const game = normalizeGame({
+        ...fromRawg(data),
+        id: `rawg-${data.id}`,
+        title: data.name,
+        genre: data.genres?.[0]?.name || "Unknown",
+        platform: (data.platforms || []).map((item) => item.platform.name),
+        developer: names(data.developers),
+        publisher: names(data.publishers),
+        description: data.description_raw || "",
+        status: "Backlog",
+        hoursPlayed: 0,
+        dateAdded: new Date().toISOString(),
+      });
+      await gameDB.save(game); // save first, then show it
+      games.push(game);
+      render();
+      button.textContent = "In library";
+    } catch (error) {
+      console.error(error);
+      button.disabled = false;
+      button.textContent = "Failed, try again";
+    }
+  }
+
+  function createResult(result) {
+    const card = createElement("li", "card");
+    const cover = createElement("div", "cover");
+    cover.append(createArt(result.background_image, result.name));
+    const body = createElement("div", "card-body");
+    const button = createElement("button", "", inLibrary(result) ? "In library" : "Add to library");
+    button.disabled = inLibrary(result);
+    button.addEventListener("click", () => addGame(result, button));
+    body.append(createElement("h3", "", result.name),
+      createElement("p", "meta", (result.released || "").slice(0, 4)), button);
+    card.append(cover, body);
+    return card;
+  }
+
+  document.querySelector("#search-form").addEventListener("submit", async (event) => {
+    event.preventDefault(); // stop the page from reloading
+    const title = document.querySelector("#search-input").value.trim();
+    const message = document.querySelector("#search-message");
+    if (!title) return;
+    message.textContent = "Searching";
+    try {
+      const results = await rawg.search(title);
+      message.textContent = results.length ? "" : "No games found. Try another title.";
+      document.querySelector("#search-results").replaceChildren(...results.map(createResult));
+    } catch (error) {
+      message.textContent = `Search failed. ${error.message}`;
+    }
+  });
+
+  // Gets images for saved games that have none. Saved, so it happens only once.
+  async function fillMissingCovers() {
+    for (const game of games.filter((item) => !item.cover)) {
+      try {
+        const match = (await rawg.search(game.title)).find((item) => sameName(item.name, game.title));
+        if (!match) continue;
+        Object.assign(game, fromRawg(match));
+        await gameDB.save(game);
+        render();
+      } catch (error) {
+        console.warn("Could not fetch cover:", error.message);
+        return;
+      }
+    }
+  }
+
+// ---------- Add, edit and delete ----------
+  const dialog = document.querySelector("#game-dialog");
+  const form = document.querySelector("#game-form");
+  const deleteButton = document.querySelector("#delete-button");
+  const formMessage = document.querySelector("#form-message");
+  const field = (name) => form.elements.namedItem(name);
+  let editing = null; // the game being edited, or null when adding
+
+  function openForm(game = null) {
+    editing = game;
+    form.reset();
+    formMessage.textContent = "";
+    deleteButton.textContent = "Delete";
+    deleteButton.hidden = !game;
+    document.querySelector("#dialog-title").textContent = game ? "Edit game" : "Add a game";
+    if (game) {
+      ["title", "genre", "status", "hoursPlayed", "rating", "cover", "review"]
+        .forEach((name) => { field(name).value = game[name] ?? ""; });
+      field("platform").value = game.platform.join(", ");
+    }
+    dialog.showModal();
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const value = (name) => field(name).value.trim();
+    const title = value("title");
+    if (!title) {
+      formMessage.textContent = "Enter a title.";
+      return;
+    }
+    if (games.some((game) => game !== editing && sameName(game.title, title))) {
+      formMessage.textContent = "That game is already in your library.";
+      return;
+    }
+    const hours = Number(value("hoursPlayed"));
+    const game = normalizeGame({
+      ...(editing || { id: `manual-${Date.now()}`, dateAdded: new Date().toISOString() }),
+      title,
+      genre: value("genre") || "Unknown",
+      platform: value("platform").split(",").map((item) => item.trim()).filter(Boolean),
+      status: value("status"),
+      hoursPlayed: hours,
+      rating: value("rating") ? Number(value("rating")) : null,
+      cover: value("cover"),
+      review: value("review"),
+    });
+    if (editing && hours !== editing.hoursPlayed) {
+      game.playtimeSource = "manual";
+      if (hours > editing.hoursPlayed) game.lastPlayed = new Date().toISOString();
+    }
+    try {
+      await gameDB.save(game);
+      games = editing ? games.map((item) => (item === editing ? game : item)) : [...games, game];
+      dialog.close();
+      render();
+    } catch (error) {
+      formMessage.textContent = "Could not save the game.";
+    }
+  });
+
+  // Two clicks to delete, so one slip can't remove a game.
+  deleteButton.addEventListener("click", async () => {
+    if (deleteButton.textContent === "Delete") {
+      deleteButton.textContent = "Confirm delete";
+      return;
+    }
+    try {
+      await gameDB.remove(editing.id);
+      games = games.filter((item) => item !== editing);
+      dialog.close();
+      render();
+    } catch (error) {
+      formMessage.textContent = "Could not delete the game.";
+    }
+  });
+
+  document.querySelector("#add-manual").addEventListener("click", () => openForm());
+  document.querySelector("#cancel-button").addEventListener("click", () => dialog.close());
+
   // Database calls take time, so we "await" them before drawing.
   async function start() {
     try {
@@ -173,6 +368,7 @@
       document.querySelector("#notice").hidden = false;
     }
     render();
+    await fillMissingCovers();
   }
 
   start();
