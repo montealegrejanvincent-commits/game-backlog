@@ -226,13 +226,40 @@
     const actions = createElement("div", "actions");
     actions.append(edit, createRemoveButton(game));
     body.append(actions);
-    card.append(createCover(game), body);
+    // Everything except the title moves into a panel shown on hover or focus.
+    const details = createElement("div", "details");
+    details.append(...[...body.children].slice(1));
+    card.append(createCover(game), details, body);
     return card;
   }
 
   function renderLibrary() {
     const grid = document.querySelector("#game-grid");
     grid.replaceChildren(...games.map(createGameCard));
+  }
+
+// Arrow buttons that scroll the library row sideways.
+  function setupRow() {
+    const grid = document.querySelector("#game-grid");
+    const row = createElement("div", "row");
+    grid.before(row);
+    row.append(grid);
+    const arrows = [-1, 1].map((direction) => {
+      const arrow = createElement("button", direction < 0 ? "arrow left" : "arrow right", direction < 0 ? "‹" : "›");
+      arrow.setAttribute("aria-label", direction < 0 ? "Scroll left" : "Scroll right");
+      arrow.addEventListener("click", () =>
+        grid.scrollBy({ left: direction * grid.clientWidth * 0.8, behavior: "smooth" }));
+      row.append(arrow);
+      return arrow;
+    });
+    // Show an arrow only when there is something to scroll to.
+    const update = () => {
+      arrows[0].hidden = grid.scrollLeft <= 4;
+      arrows[1].hidden = grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 4;
+    };
+    grid.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    new MutationObserver(update).observe(grid, { childList: true });
   }
 
   function renderStats() {
@@ -448,5 +475,6 @@
     await fillMissingCovers();
   }
 
+  setupRow();
   start();
 })();

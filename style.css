@@ -166,3 +166,22 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--text); }
 
 .slide { position: absolute; inset: 0; }
 .dots { z-index: 1; }
+
+/* 10. Library row */
+.row { position: relative; }
+#game-grid { display: flex; gap: 1rem; overflow-x: auto; padding: .5rem 0; scroll-snap-type: x proximity; scrollbar-width: none; }
+#game-grid .card { flex: 0 0 clamp(260px, 30vw, 420px); position: relative; scroll-snap-align: start; }
+#game-grid .cover { aspect-ratio: 16 / 9; border: 0; }
+#game-grid h3 { font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.details { position: absolute; inset: 0 0 auto; aspect-ratio: 16 / 9; display: flex; flex-direction: column; justify-content: flex-end; padding: .9rem; background: rgb(8 6 6 / .82); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.details .meta { color: var(--text); }
+.card:hover .details, .card:focus-within .details { opacity: 1; pointer-events: auto; }
+.arrow { position: absolute; top: 40%; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: rgb(8 6 6 / .9); border-color: var(--line); font-size: 1.6rem; line-height: 1; z-index: 1; }
+.arrow[hidden] { display: none; }
+.left { left: .5rem; }
+.right { right: .5rem; }
+
+/* Touch screens have no hover, so the details sit under the image. */
+@media (hover: none) {
+  .details { position: static; aspect-ratio: auto; opacity: 1; pointer-events: auto; }
+}
