@@ -90,8 +90,12 @@
     hero.hidden = !playing.length;
     if (!playing.length) return;
 
+    const stillMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const dots = createElement("div", "dots");
+    hero.replaceChildren(dots);
+
     // Wraps around: after the last slide comes the first.
-    function show(index) {
+    function show(index, direction = 0) {
       slide = (index + playing.length) % playing.length;
       const current = playing[slide];
       const text = createElement("div", "hero-text");
@@ -100,25 +104,41 @@
         createElement("h2", "", current.title),
         createElement("p", "meta", `${current.hoursPlayed} hours, ${current.platform.join(", ")}`)
       );
-      hero.replaceChildren(createArt(current.backgroundImage || current.cover, current.title), text);
-      if (playing.length < 2) return;
+      const next = createElement("div", "slide");
+      next.append(createArt(current.backgroundImage || current.cover, current.title), text);
 
-      const dots = createElement("div", "dots");
+      const old = [...hero.querySelectorAll(".slide")];
+      const previous = old.pop();
+      old.forEach((item) => item.remove()); // clear leftovers from fast clicks
+      hero.insertBefore(next, dots);
+
+      // direction 1 slides in from the right, -1 from the left.
+      if (previous && direction && !stillMotion && previous.animate) {
+        const timing = { duration: 600, easing: "ease-in-out", fill: "forwards" };
+        next.animate([{ transform: `translateX(${100 * direction}%)` }, { transform: "translateX(0)" }], timing);
+        previous.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-100 * direction}%)` }], timing)
+          .onfinish = () => previous.remove();
+      } else {
+        previous?.remove();
+      }
+      [...dots.children].forEach((dot, number) => dot.setAttribute("aria-current", String(number === slide)));
+    }
+
+    if (playing.length > 1) {
       playing.forEach((game, number) => {
         const dot = createElement("button");
         dot.setAttribute("aria-label", `Show ${game.title}`);
-        dot.setAttribute("aria-current", String(number === slide));
-        dot.addEventListener("click", () => show(number));
+        dot.addEventListener("click", () => {
+          if (number !== slide) show(number, number > slide ? 1 : -1);
+        });
         dots.append(dot);
       });
-      hero.append(dots);
     }
 
     show(slide);
-    const stillMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (playing.length > 1 && !stillMotion) {
       slideTimer = setInterval(() => {
-        if (!hero.matches(":hover, :focus-within")) show(slide + 1); // pause while in use
+        if (!hero.matches(":hover, :focus-within")) show(slide + 1, 1); // pause while in use
       }, 5000);
     }
   }
