@@ -80,18 +80,47 @@
     return cover;
   }
 
+  let slide = 0; // which "Playing" game the banner shows
+  let slideTimer;
+
   function renderHero() {
-    const current = games.find((game) => game.status === "Playing");
+    const playing = games.filter((game) => game.status === "Playing");
     const hero = document.querySelector("#hero");
-    hero.hidden = !current;
-    if (!current) return;
-    const text = createElement("div", "hero-text");
-    text.append(
-      createElement("p", "", "Now playing"),
-      createElement("h2", "", current.title),
-      createElement("p", "meta", `${current.hoursPlayed} hours, ${current.platform.join(", ")}`)
-    );
-    hero.replaceChildren(createArt(current.backgroundImage, current.title), text);
+    clearInterval(slideTimer); // never run two timers at once
+    hero.hidden = !playing.length;
+    if (!playing.length) return;
+
+    // Wraps around: after the last slide comes the first.
+    function show(index) {
+      slide = (index + playing.length) % playing.length;
+      const current = playing[slide];
+      const text = createElement("div", "hero-text");
+      text.append(
+        createElement("p", "", "Now playing"),
+        createElement("h2", "", current.title),
+        createElement("p", "meta", `${current.hoursPlayed} hours, ${current.platform.join(", ")}`)
+      );
+      hero.replaceChildren(createArt(current.backgroundImage || current.cover, current.title), text);
+      if (playing.length < 2) return;
+
+      const dots = createElement("div", "dots");
+      playing.forEach((game, number) => {
+        const dot = createElement("button");
+        dot.setAttribute("aria-label", `Show ${game.title}`);
+        dot.setAttribute("aria-current", String(number === slide));
+        dot.addEventListener("click", () => show(number));
+        dots.append(dot);
+      });
+      hero.append(dots);
+    }
+
+    show(slide);
+    const stillMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (playing.length > 1 && !stillMotion) {
+      slideTimer = setInterval(() => {
+        if (!hero.matches(":hover, :focus-within")) show(slide + 1); // pause while in use
+      }, 5000);
+    }
   }
 
   // Newest first by any date field; games without that date are left out.
@@ -103,7 +132,7 @@
       .map((game) => {
         const row = createElement("li");
         row.append(createElement("span", "", game.title),
-          createElement("span", "meta", game[field].slice(0, 10)));
+          createElement("span", "meta", new Date(game[field]).toLocaleDateString("en-CA")));
         return row;
       });
     if (!rows.length) rows.push(createElement("li", "meta", "Nothing recorded yet."));
