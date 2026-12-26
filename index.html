@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BACKLOG</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script src="db.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <aside class="sidebar">
+    <p class="logo">BACKLOG</p>
+    <nav aria-label="Main">
+      <a href="#dashboard">Dashboard</a>
+      <a href="#recent">Recent</a>
+      <a href="#library">Library</a>
+    </nav>
+  </aside>
+
+  <main id="main">
+    <p id="notice" role="alert" hidden>The database could not be opened. Showing sample games; changes will not be saved.</p>
+    <section id="hero" class="hero" aria-label="Now playing" hidden></section>
+
+    <section id="dashboard" aria-labelledby="dashboard-title">
+      <h1 id="dashboard-title">Your gaming record</h1>
+      <p class="summary"><strong id="completion-rate">0%</strong> of your library completed</p>
+      <div class="progress" aria-hidden="true"><span id="progress-fill"></span></div>
+
+      <dl class="stats">
+        <div><dt>Total games</dt><dd id="stat-total">0</dd></div>
+        <div><dt>Playing</dt><dd id="stat-playing">0</dd></div>
+        <div><dt>Completed</dt><dd id="stat-completed">0</dd></div>
+        <div><dt>Backlog</dt><dd id="stat-backlog">0</dd></div>
+        <div><dt>Dropped</dt><dd id="stat-dropped">0</dd></div>
+        <div><dt>On hold</dt><dd id="stat-onhold">0</dd></div>
+        <div><dt>Hours played</dt><dd id="stat-hours">0</dd></div>
+      </dl>
+    </section>
+
+    <section id="recent" class="recent" aria-label="Recent activity">
+      <div><h2>Recently added</h2><ul id="recent-added"></ul></div>
+      <div><h2>Recently played</h2><ul id="recent-played"></ul></div>
+    </section>
+
+    <section id="library" aria-labelledby="library-title">
+      <h2 id="library-title">Library</h2>
+      <ul id="game-grid" class="grid"></ul>
+    </section>
+  </main>
+</body>
+</html>
