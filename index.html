@@ -55,6 +55,7 @@
         <input id="search-input" type="search" aria-label="Game title" placeholder="Search by title" required>
         <button>Search</button>
       </form>
+      <button type="button" id="add-manual">Add manually</button>
       <p id="search-message" class="meta" role="status"></p>
       <ul id="search-results" class="grid"></ul>
     </section>
@@ -65,5 +66,25 @@
     </section>
     <p class="meta">Game data and images from <a href="https://rawg.io">RAWG</a>.</p>
   </main>
+
+  <dialog id="game-dialog" aria-labelledby="dialog-title">
+    <form id="game-form">
+      <h2 id="dialog-title">Add a game</h2>
+      <label>Title <input name="title" required></label>
+      <label>Genre <input name="genre"></label>
+      <label>Platforms, separated by commas <input name="platform"></label>
+      <label>Status <select name="status"><option>Backlog</option><option>Playing</option><option>Completed</option><option>Dropped</option><option>On Hold</option></select></label>
+      <label>Hours played <input name="hoursPlayed" type="number" min="0" step="0.1" value="0" required></label>
+      <label>Rating, 1 to 10 <input name="rating" type="number" min="1" max="10"></label>
+      <label>Cover image URL <input name="cover" type="url"></label>
+      <label>Review <textarea name="review" rows="3"></textarea></label>
+      <p id="form-message" role="alert"></p>
+      <div class="actions">
+        <button>Save game</button>
+        <button type="button" id="cancel-button">Cancel</button>
+        <button type="button" id="delete-button">Delete</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

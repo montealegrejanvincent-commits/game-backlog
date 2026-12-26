@@ -156,3 +156,6 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--text); }
 
 .card-footer { align-items: center; gap: .5rem; }
 .card-footer select { width: auto; min-width: 0; padding: .25rem .4rem; }
+
+.card .actions button { flex: 1; width: auto; padding: .4rem; }
+.card .actions .remove { background: transparent; color: var(--text); }

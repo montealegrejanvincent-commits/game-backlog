@@ -131,6 +131,32 @@
     return select;
   }
 
+  // First click asks, second click removes.
+  function createRemoveButton(game) {
+    const button = createElement("button", "remove", "Remove");
+    button.setAttribute("aria-label", `Remove ${game.title}`);
+    button.addEventListener("click", async () => {
+      if (button.textContent === "Remove") {
+        button.textContent = "Confirm";
+        button.setAttribute("aria-label", `Confirm removing ${game.title}`);
+        return;
+      }
+      try {
+        await gameDB.remove(game.id);
+        games = games.filter((item) => item !== game);
+        render();
+      } catch (error) {
+        alert("Could not remove the game.");
+      }
+    });
+    // Moving away cancels.
+    button.addEventListener("blur", () => {
+      button.textContent = "Remove";
+      button.setAttribute("aria-label", `Remove ${game.title}`);
+    });
+    return button;
+  }
+
   function createGameCard(game) {
     const card = createElement("li", "card");
     const body = createElement("div", "card-body");
@@ -148,7 +174,9 @@
     const edit = createElement("button", "", "Edit");
     edit.setAttribute("aria-label", `Edit ${game.title}`);
     edit.addEventListener("click", () => openForm(game));
-    body.append(edit);
+    const actions = createElement("div", "actions");
+    actions.append(edit, createRemoveButton(game));
+    body.append(actions);
     card.append(createCover(game), body);
     return card;
   }
