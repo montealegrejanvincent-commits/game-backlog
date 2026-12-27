@@ -12,36 +12,102 @@
   const table = () => client.from("games");
   const check = ({ data, error }) => { if (error) throw error; return data; };
 
+  // A password box with its own Show/Hide button.
+  const passwordField = (label, name, mode) => `
+    <label>${label}
+      <span class="password">
+        <input name="${name}" type="password" minlength="8" autocomplete="${mode}" required>
+        <button type="button" class="reveal" aria-pressed="false">Show</button>
+      </span>
+    </label>`;
+
+  const views = {
+    login: () => `
+      <h1>Log in</h1>
+      <label>Email <input name="email" type="email" autocomplete="email" required></label>
+      ${passwordField("Password", "password", "current-password")}
+      <p role="alert"></p>
+      <button>Log in</button>
+      <p class="switch">Don’t have an account? <a href="#signup">Sign up</a></p>`,
+    signup: () => `
+      <h1>Create your account</h1>
+      <label>Username <input name="username" autocomplete="username" minlength="3" maxlength="20"
+        pattern="[A-Za-z0-9_]+" title="Letters, numbers and underscores" required></label>
+      <label>Email <input name="email" type="email" autocomplete="email" required></label>
+      ${passwordField("Password (8 or more characters)", "password", "new-password")}
+      ${passwordField("Confirm password", "confirm", "new-password")}
+      <p role="alert"></p>
+      <button>Create account</button>
+      <p class="switch">Already have an account? <a href="#login">Log in</a></p>`,
+  };
+
   function showLogin() {
     return new Promise((resolve) => {
       const screen = document.createElement("div");
       screen.className = "login";
-      screen.innerHTML = `<form>
-        <p class="logo">BACKLOG</p>
-        <label>Email <input name="email" type="email" autocomplete="email" required></label>
-        <label>Password <input name="password" type="password" minlength="6" autocomplete="current-password" required></label>
-        <p role="alert"></p>
-        <button name="action" value="in">Log in</button>
-        <button name="action" value="up">Create account</button>
-      </form>`;
+      const form = document.createElement("form");
+      screen.append(form);
       document.body.append(screen);
-      screen.querySelector("form").addEventListener("submit", async (event) => {
+      let view;
+      let notice = "";
+
+      // The address decides which page is shown: #signup or anything else.
+      function draw() {
+        view = location.hash === "#signup" ? "signup" : "login";
+        form.innerHTML = `<p class="logo">BACKLOG</p>` + views[view]();
+        form.querySelector("[role=alert]").textContent = notice;
+        notice = "";
+      }
+      window.addEventListener("hashchange", draw);
+      draw();
+
+      // One listener handles every Show button.
+      form.addEventListener("click", (event) => {
+        const button = event.target.closest(".reveal");
+        if (!button) return;
+        const input = button.previousElementSibling;
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        button.textContent = show ? "Hide" : "Show";
+        button.setAttribute("aria-pressed", String(show));
+      });
+
+      form.addEventListener("submit", async (event) => {
         event.preventDefault();
-        const fields = event.target.elements;
-        const message = screen.querySelector("[role=alert]");
-        const login = { email: fields.namedItem("email").value, password: fields.namedItem("password").value };
+        const value = (name) => form.elements.namedItem(name)?.value;
+        const message = form.querySelector("[role=alert]");
+        const login = { email: value("email"), password: value("password") };
+        if (view === "signup" && login.password !== value("confirm")) {
+          message.textContent = "The passwords don’t match.";
+          return;
+        }
         message.textContent = "Please wait";
-        const { data, error } = event.submitter?.value === "up"
-          ? await client.auth.signUp({ ...login, options: { emailRedirectTo: location.origin + location.pathname } })
+        const { data, error } = view === "signup"
+          ? await client.auth.signUp({ ...login, options: {
+              data: { username: value("username") },
+              emailRedirectTo: location.origin + location.pathname } })
           : await client.auth.signInWithPassword(login);
-        if (error) message.textContent = error.message;
-        else if (!data.session) message.textContent = "Check your email to confirm, then log in.";
-        else { screen.remove(); resolve(); }
+        if (error) {
+          message.textContent = error.message;
+        } else if (!data.session) {
+          notice = "Check your email to confirm, then log in.";
+          location.hash = "login";
+        } else {
+          window.removeEventListener("hashchange", draw);
+          history.replaceState(null, "", location.pathname);
+          screen.remove();
+          resolve(data.session);
+        }
       });
     });
   }
 
-  function addLogout() {
+  function addLogout(username) {
+    if (username) {
+      const hello = document.createElement("span");
+      hello.textContent = `Hi, ${username}`;
+      document.querySelector(".sidebar").append(hello);
+    }
     const button = document.createElement("button");
     button.textContent = "Log out";
     button.addEventListener("click", async () => {
@@ -55,11 +121,11 @@
   Object.assign(gameDB, {
     open: async () => {
       const { data } = await client.auth.getSession(); // stays logged in
-      if (!data.session) await showLogin();
+      const session = data.session || await showLogin();
       localStorage.removeItem("rawg-key"); // no longer needed
       window.rawgProxy = async (path, params) =>
         check(await client.functions.invoke("rawg", { body: { path, params } }));
-      addLogout();
+      addLogout(session.user?.user_metadata?.username);
     },
     getAll: async () => check(await table().select("data")).map((row) => row.data),
     save: async (game) => check(await table().upsert({ id: String(game.id), data: game })),
