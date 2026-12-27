@@ -67,11 +67,23 @@
     return `data:image/svg+xml,${encodeURIComponent(svg)}`;
   }
 
-  function createArt(source, title) {
+  // RAWG can send a smaller copy of an image, which loads much faster.
+  const resized = (url, width) =>
+    url.replace("media.rawg.io/media/games/", `media.rawg.io/media/resize/${width}/-/games/`);
+
+  function createArt(source, title, width = 640) {
     const image = createElement("img");
     image.alt = ""; // decorative: the title is written next to it
-    image.onerror = () => { image.onerror = null; image.src = makeArt(title); };
-    image.src = source || makeArt(title);
+    const small = source ? resized(source, width) : "";
+    // If the small copy fails, try the original, then the placeholder.
+    image.onerror = () => {
+      if (source && image.getAttribute("src") !== source) { image.src = source; return; }
+      image.onerror = null;
+      image.src = makeArt(title);
+    };
+    if (width < 1280) image.loading = "lazy"; // load only when scrolled near
+    image.decoding = "async";
+    image.src = small || makeArt(title);
     return image;
   }
 
@@ -105,7 +117,7 @@
         window.app.platformRow?.(current, false) ?? createElement("p", "meta", current.platform.join(", "))
       );
       const next = createElement("div", "slide");
-      next.append(createArt(current.backgroundImage || current.cover, current.title), text);
+      next.append(createArt(current.backgroundImage || current.cover, current.title, 1280), text);
 
       const old = [...hero.querySelectorAll(".slide")];
       const previous = old.pop();

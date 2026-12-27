@@ -327,3 +327,27 @@ body.stats-page main > :not(#stats):not(#notice) { display: none; }
 [data-theme="light"] .details :is(.status-completed, .status-playing) { color: #ff8a8f; }
 .theme-toggle { width: 42px; height: 42px; padding: 0; border-radius: 50%; background: var(--surface); border-color: var(--line); color: var(--text); font-size: 1.2rem; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* 23. Stats page layout */
+body.stats-page #stats { max-width: 960px; margin: 1.5rem auto; }
+#stats > h2 { font: 700 clamp(2rem, 5vw, 2.8rem)/1.1 Barlow, sans-serif; margin: 0; }
+.subtitle { margin-bottom: 1.25rem; }
+#stats > h3 { font-size: 1.3rem; margin-top: 1.5rem; }
+.controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+.choices { display: flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; background: var(--bg); border-radius: 24px; }
+.choices button { background: transparent; border: 0; color: var(--text); border-radius: 99px; padding: .4rem .9rem; }
+.choices button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.panel-name { font-weight: 600; font-size: 1.2rem; }
+.big small { font: 600 1rem Barlow, sans-serif; color: var(--muted); }
+.scale { text-align: right; margin-bottom: .5rem; }
+.row-stat { margin-bottom: .6rem; padding: .9rem 1.25rem; }
+.row-stat summary { display: grid; grid-template-columns: minmax(0, 1.2fr) 2fr 4rem 1rem; align-items: center; gap: 1rem; cursor: pointer; list-style: none; }
+.row-stat summary::-webkit-details-marker { display: none; }
+.row-stat summary::after { content: "⌄"; color: var(--muted); }
+.row-stat[open] summary::after { content: "⌃"; }
+.row-stat strong { display: block; }
+.row-stat em { font-style: normal; font-size: .8rem; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 0 .6rem; }
+.track { position: relative; height: 2px; margin: 0 7px; background: var(--line); }
+.track span { position: absolute; top: -6px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--accent); }
+.value { text-align: right; font: 700 1.5rem var(--display); }
+@media (max-width: 600px) { .row-stat summary { grid-template-columns: minmax(0, 1fr) 4rem 1rem; } .track { display: none; } }

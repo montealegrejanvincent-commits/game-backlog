@@ -189,83 +189,83 @@
   link.href = "#stats";
   $("nav").append(link);
 
-  const statCard = (title, ...content) => {
-    const box = el("div", "panel");
-    box.append(el("h3", "", title), ...content);
-    return box;
-  };
+  let statStatus = "All";
+  let statMode = "Hours played";
 
-  // A labelled bar. "share" is a number from 0 to 1.
-  function barRow(label, value, share) {
-    const row = el("li");
-    const bar = el("div", "bar");
-    const fill = el("span");
-    fill.style.width = `${share * 100}%`;
-    bar.append(fill);
-    row.append(el("span", "", label), el("strong", "", value), bar);
+  // A row of choices where one is selected.
+  function choices(label, options, chosen, onPick) {
+    const group = el("div", "choices");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", label);
+    options.forEach((option) => {
+      const node = button(option, () => { onPick(option); renderStats(); });
+      node.setAttribute("aria-pressed", String(option === chosen));
+      group.append(node);
+    });
+    return group;
+  }
+
+  function highlight(label, name, value, note) {
+    const box = el("div", "panel");
+    const number = el("p", "big", value);
+    number.append(el("small", "", ` ${note}`));
+    box.append(el("h3", "", label), el("p", "panel-name", name), number);
+    return box;
+  }
+
+  // One expandable game row with a dot on a scale from 0 to max.
+  function gameRow(game, value, max) {
+    const row = el("details", "panel row-stat");
+    const head = el("summary");
+    const name = el("span");
+    name.append(el("strong", "", game.title), el("em", "", game.status));
+    const track = el("span", "track");
+    const dot = el("span");
+    dot.style.left = `${(value / max) * 100}%`;
+    track.append(dot);
+    const shown = statMode === "Rating" ? (value ? `${value}/10` : "–") : `${value} h`;
+    head.append(name, track, el("strong", "value", shown));
+    row.append(head, el("p", "meta", `${game.genre || "No genre"} · ${game.platform.join(", ")}`),
+      el("p", "meta", game.review || "No review yet."));
     return row;
   }
 
-  function list(rows, emptyText) {
-    if (!rows.length) return el("p", "meta", emptyText);
-    const node = el("ul", "bars");
-    node.append(...rows);
-    return node;
-  }
-
   function renderStats() {
+    if (location.hash !== "#stats") return; // don't draw a page nobody sees
     const owned = app.games.filter((game) => game.status !== "Wishlist");
-    const rated = owned.filter((game) => game.rating);
     const done = owned.filter((game) => game.status === "Completed").length;
     const hours = owned.reduce((sum, game) => sum + game.hoursPlayed, 0);
+    const top = [...owned].sort(sorters["Most played"])[0];
+    const field = statMode === "Rating" ? "rating" : "hoursPlayed";
+    const list = app.games.filter((game) => statStatus === "All" || game.status === statStatus)
+      .sort((a, b) => (b[field] || 0) - (a[field] || 0));
+    const max = statMode === "Rating" ? 10 : Math.max(10, ...list.map((game) => game.hoursPlayed));
 
-    const summary = el("div", "summary-tiles");
-    [["Games owned", owned.length],
-      ["Completion", `${owned.length ? Math.round((done / owned.length) * 100) : 0}%`],
-      ["Hours played", hours],
-      ["Average rating", rated.length ? (rated.reduce((sum, g) => sum + g.rating, 0) / rated.length).toFixed(1) : "–"],
-    ].forEach(([label, value]) => summary.append(statCard(label, el("p", "big", value))));
+    const controls = el("div", "panel controls");
+    controls.append(
+      choices("Status", ["All", "Playing", "Completed", "Backlog", "On Hold", "Dropped", "Wishlist"], statStatus,
+        (option) => { statStatus = option; }),
+      choices("Measure", ["Hours played", "Rating"], statMode, (option) => { statMode = option; }));
 
-    // Donut chart: each status gets a solid slice of the circle.
-    const colors = { Backlog: "#e5222e", Playing: "#ff8a8f", Completed: "var(--text)",
-      "On Hold": "#8f0d18", Dropped: "#5c5052", Wishlist: "#3a1a1d" };
-    const legend = el("ul", "legend");
-    let start = 0;
-    const slices = Object.entries(colors).map(([name, color]) => {
-      const count = app.games.filter((game) => game.status === name).length;
-      const end = start + (count / (app.games.length || 1)) * 100;
-      const slice = `${color} ${start}% ${end}%`;
-      start = end;
-      const item = el("li", "", `${name}: ${count}`);
-      item.style.setProperty("--dot", color);
-      legend.append(item);
-      return slice;
-    });
-    const donut = el("div", "donut");
-    if (app.games.length) donut.style.background = `conic-gradient(${slices.join(", ")})`;
-    const status = el("div", "status-chart");
-    status.append(donut, legend);
+    const highlights = el("div", "panels");
+    highlights.append(
+      highlight("Most played", top?.hoursPlayed ? top.title : "No hours recorded yet", top?.hoursPlayed || 0, "hours"),
+      highlight("Completion", `${done} of ${owned.length} games finished`,
+        `${owned.length ? Math.round((done / owned.length) * 100) : 0}%`, "complete"));
 
-    const played = owned.filter((game) => game.hoursPlayed).sort(sorters["Most played"]).slice(0, 5);
-    const genres = Object.entries(owned.reduce((counts, game) => {
-      if (game.genre) counts[game.genre] = (counts[game.genre] || 0) + 1;
-      return counts;
-    }, {})).sort((a, b) => b[1] - a[1]).slice(0, 5);
-
-    const panels = el("div", "panels");
-    panels.append(
-      statCard("By status", status),
-      statCard("Most played", list(played.map((g) => barRow(g.title, `${g.hoursPlayed} h`, g.hoursPlayed / played[0].hoursPlayed)),
-        "Add hours to your games to fill this in.")),
-      statCard("Top genres", list(genres.map(([name, count]) => barRow(name, count, count / genres[0][1])), "No genres yet.")));
-    stats.replaceChildren(el("h2", "", "Stats"), summary, panels);
+    const scale = el("p", "meta scale", `Scale: 0 to ${max} ${statMode === "Rating" ? "points" : "hours"}`);
+    const rows = list.map((game) => gameRow(game, game[field] || 0, max));
+    stats.replaceChildren(el("h2", "", "How's your library doing?"),
+      el("p", "meta subtitle", `${owned.length} games · ${hours} hours played`),
+      controls, highlights, el("h3", "", "Every game"), scale,
+      ...(rows.length ? rows : [el("p", "meta", "No games with this status.")]));
   }
 
   // ---------- Stats is its own page, chosen by the address (#stats) ----------
   function showPage() {
     const onStats = location.hash === "#stats";
     document.body.classList.toggle("stats-page", onStats);
-    if (onStats) window.scrollTo(0, 0);
+    if (onStats) { renderStats(); window.scrollTo(0, 0); }
     else if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }
   window.addEventListener("hashchange", showPage);
@@ -285,9 +285,15 @@
   }
 
   // ---------- Platform icons (from the Font Awesome icon library) ----------
-  const iconSheet = el("link");
-  iconSheet.rel = "stylesheet";
-  iconSheet.href = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css";
+  // Load only the brand icons, not the whole icon library.
+  const sheet = (file) => {
+    const node = el("link");
+    node.rel = "stylesheet";
+    node.href = `https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/${file}`;
+    return node;
+  };
+  document.head.append(sheet("fontawesome.min.css"));
+  const iconSheet = sheet("brands.min.css");
   iconSheet.addEventListener("load", async () => {
     const fonts = await document.fonts.load('400 1em "Font Awesome 6 Brands"');
     if (fonts.length) document.body.classList.add("icons-ready");
