@@ -227,7 +227,7 @@
 
     footer.append(
       createStatusSelect(game),
-      createElement("span", "meta", `${game.hoursPlayed} h`)
+      createElement("span", "meta", formatTime(game.hoursPlayed))
     );
     body.append(
       createElement("h3", "", game.title),
@@ -252,6 +252,12 @@
     grid.replaceChildren(...games.map(createGameCard));
   }
 
+// 1.5 hours is shown as "1h 30m".
+  function formatTime(hours) {
+    const minutes = Math.round(hours * 60);
+    return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  }
+
   function renderStats() {
     const stats = calculateStats(games);
     const setText = (selector, value) => {
@@ -259,7 +265,7 @@
     };
 
     ["total", "playing", "completed", "backlog", "dropped", "onhold", "hours"].forEach((key) => {
-      setText(`#stat-${key}`, stats[key]);
+      setText(`#stat-${key}`, key === "hours" ? formatTime(stats[key]) : stats[key]);
     });
     setText("#completion-rate", `${stats.completionRate}%`);
     document.querySelector("#progress-fill").style.width = `${stats.completionRate}%`;
@@ -475,7 +481,7 @@
   }
 
   // What features.js is allowed to use.
-  window.app = { get games() { return games; }, render, createElement, isValidGame, normalizeGame };
+  window.app = { formatTime, get games() { return games; }, render, createElement, isValidGame, normalizeGame };
 
   start();
 })();

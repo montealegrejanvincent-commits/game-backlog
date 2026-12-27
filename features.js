@@ -117,7 +117,7 @@
     const facts = [
       ["Status", game.status], ["Genre", game.genre], ["Platforms", game.platform.join(", ")],
       ["Released", game.releaseDate], ["Developer", game.developer], ["Publisher", game.publisher],
-      ["Hours played", game.hoursPlayed],
+      ["Time played", app.formatTime(game.hoursPlayed)],
       ["Last played", game.lastPlayed && new Date(game.lastPlayed).toLocaleDateString("en-CA")],
       ["Your rating", game.rating && `${game.rating}/10`], ["Your review", game.review],
     ].filter(([, value]) => value || value === 0);
@@ -223,7 +223,7 @@
     const dot = el("span");
     dot.style.left = `${(value / max) * 100}%`;
     track.append(dot);
-    const shown = statMode === "Rating" ? (value ? `${value}/10` : "–") : `${value} h`;
+    const shown = statMode === "Rating" ? (value ? `${value}/10` : "–") : app.formatTime(value);
     head.append(name, track, el("strong", "value", shown));
     row.append(head, el("p", "meta", `${game.genre || "No genre"} · ${game.platform.join(", ")}`),
       el("p", "meta", game.review || "No review yet."));
@@ -249,14 +249,14 @@
 
     const highlights = el("div", "panels");
     highlights.append(
-      highlight("Most played", top?.hoursPlayed ? top.title : "No hours recorded yet", top?.hoursPlayed || 0, "hours"),
+      highlight("Most played", top?.hoursPlayed ? top.title : "No hours recorded yet", app.formatTime(top?.hoursPlayed || 0), "played"),
       highlight("Completion", `${done} of ${owned.length} games finished`,
         `${owned.length ? Math.round((done / owned.length) * 100) : 0}%`, "complete"));
 
     const scale = el("p", "meta scale", `Scale: 0 to ${max} ${statMode === "Rating" ? "points" : "hours"}`);
     const rows = list.map((game) => gameRow(game, game[field] || 0, max));
     stats.replaceChildren(el("h2", "", "How's your library doing?"),
-      el("p", "meta subtitle", `${owned.length} games · ${hours} hours played`),
+      el("p", "meta subtitle", `${owned.length} games · ${app.formatTime(hours)} played`),
       controls, highlights, el("h3", "", "Every game"), scale,
       ...(rows.length ? rows : [el("p", "meta", "No games with this status.")]));
   }

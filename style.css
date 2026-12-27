@@ -341,7 +341,7 @@ body.stats-page #stats { max-width: 960px; margin: 1.5rem auto; }
 .big small { font: 600 1rem Barlow, sans-serif; color: var(--muted); }
 .scale { text-align: right; margin-bottom: .5rem; }
 .row-stat { margin-bottom: .6rem; padding: .9rem 1.25rem; }
-.row-stat summary { display: grid; grid-template-columns: minmax(0, 1.2fr) 2fr 4rem 1rem; align-items: center; gap: 1rem; cursor: pointer; list-style: none; }
+.row-stat summary { display: grid; grid-template-columns: minmax(0, 1.2fr) 2fr 7rem 1rem; align-items: center; gap: 1rem; cursor: pointer; list-style: none; }
 .row-stat summary::-webkit-details-marker { display: none; }
 .row-stat summary::after { content: "⌄"; color: var(--muted); }
 .row-stat[open] summary::after { content: "⌃"; }
@@ -350,7 +350,7 @@ body.stats-page #stats { max-width: 960px; margin: 1.5rem auto; }
 .track { position: relative; height: 2px; margin: 0 7px; background: var(--line); }
 .track span { position: absolute; top: -6px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--accent); }
 .value { text-align: right; font: 700 1.5rem var(--display); }
-@media (max-width: 600px) { .row-stat summary { grid-template-columns: minmax(0, 1fr) 4rem 1rem; } .track { display: none; } }
+@media (max-width: 600px) { .row-stat summary { grid-template-columns: minmax(0, 1fr) 7rem 1rem; } .track { display: none; } }
 
 /* 24. Session timer */
 .timer { position: absolute; top: .6rem; left: .6rem; z-index: 2; padding: .2rem .7rem; border-radius: 99px; background: #e5222e; color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
