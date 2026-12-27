@@ -386,3 +386,7 @@ body.stats-page #stats { max-width: 960px; margin: 1.5rem auto; }
 .login { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--bg); }
 .login form { width: min(360px, 90vw); }
 .login button { width: 100%; margin-top: .5rem; }
+
+/* 29. Logo */
+.logo { display: flex; align-items: center; gap: .5rem; }
+.logo::before { content: ""; width: 1.2em; height: 1.2em; background: url(assets/icons/logo.svg) center / contain no-repeat; }

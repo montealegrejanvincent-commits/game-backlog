@@ -3,6 +3,11 @@
 // Login and cloud storage. Does nothing until cloud-config.js is filled in.
 (() => {
   if (!CLOUD.url || !CLOUD.publishableKey || !window.supabase) return;
+  // A failed email link leaves "#error=..." in the address. On refresh Supabase
+  // reads it as a failed login and deletes your session, so remove it first.
+  if (location.hash.includes("error_description=")) {
+    history.replaceState(null, "", location.pathname + location.search);
+  }
   const client = window.supabase.createClient(CLOUD.url, CLOUD.publishableKey);
   const table = () => client.from("games");
   const check = ({ data, error }) => { if (error) throw error; return data; };
@@ -36,18 +41,6 @@
     });
   }
 
-  // On a hosted copy there is no config.js, so keep the RAWG key in this browser.
-  function ensureRawgKey() {
-    if (typeof CONFIG !== "undefined") return;
-    let key = localStorage.getItem("rawg-key");
-    if (!key) {
-      key = prompt("Paste your RAWG API key to enable game search (stored only in this browser):");
-      if (!key) return;
-      localStorage.setItem("rawg-key", key.trim());
-    }
-    window.CONFIG = { RAWG_API_KEY: key.trim() };
-  }
-
   function addLogout() {
     const button = document.createElement("button");
     button.textContent = "Log out";
@@ -63,7 +56,9 @@
     open: async () => {
       const { data } = await client.auth.getSession(); // stays logged in
       if (!data.session) await showLogin();
-      ensureRawgKey();
+      localStorage.removeItem("rawg-key"); // no longer needed
+      window.rawgProxy = async (path, params) =>
+        check(await client.functions.invoke("rawg", { body: { path, params } }));
       addLogout();
     },
     getAll: async () => check(await table().select("data")).map((row) => row.data),
