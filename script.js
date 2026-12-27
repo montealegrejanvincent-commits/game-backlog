@@ -30,7 +30,8 @@
   }
 
   // ---------- Calculations: data in, numbers out ----------
-  function calculateStats(list) {
+  function calculateStats(all) {
+    const list = all.filter((game) => game.status !== "Wishlist"); // not owned yet
     const countStatus = (status) => list.filter((game) => game.status === status).length;
     const completed = countStatus("Completed");
 
@@ -124,7 +125,7 @@
       [...dots.children].forEach((dot, number) => dot.setAttribute("aria-current", String(number === slide)));
     }
 
-    if (playing.length > 1) {
+    if (playing.length > 1 && playing.length <= 5) { // too many dots look cluttered
       playing.forEach((game, number) => {
         const dot = createElement("button");
         dot.setAttribute("aria-label", `Show ${game.title}`);
@@ -163,12 +164,13 @@
   function createStatusSelect(game) {
     const select = createElement("select", `status status-${game.status.toLowerCase().replace(" ", "-")}`);
     select.setAttribute("aria-label", `Status of ${game.title}`);
-    ["Backlog", "Playing", "Completed", "Dropped", "On Hold"]
+    ["Backlog", "Playing", "Completed", "Dropped", "On Hold", "Wishlist"]
       .forEach((status) => select.add(new Option(status, status)));
     select.value = game.status;
     select.addEventListener("change", async () => {
       const previous = game.status;
       game.status = select.value;
+      stampCompletion(game, previous);
       try {
         await gameDB.save(game);
       } catch (error) {
@@ -208,6 +210,7 @@
 
   function createGameCard(game) {
     const card = createElement("li", "card");
+    card.dataset.id = game.id;
     const body = createElement("div", "card-body");
     const footer = createElement("div", "card-footer");
 
@@ -256,6 +259,7 @@
     renderStats();
     renderLibrary();
     renderHero();
+    window.app.onRender?.();
     renderRecent("#recent-added", "dateAdded");
     renderRecent("#recent-played", "lastPlayed");
   }
@@ -263,7 +267,7 @@
   // Rejects damaged records so one bad entry can't break the page.
   function isValidGame(game) {
     return typeof game.title === "string" &&
-      ["Backlog", "Playing", "Completed", "Dropped", "On Hold"].includes(game.status) &&
+      ["Backlog", "Playing", "Completed", "Dropped", "On Hold", "Wishlist"].includes(game.status) &&
       Number.isFinite(game.hoursPlayed) && game.hoursPlayed >= 0;
   }
 
@@ -408,6 +412,7 @@
       game.playtimeSource = "manual";
       if (hours > editing.hoursPlayed) game.lastPlayed = new Date().toISOString();
     }
+    stampCompletion(game, editing?.status);
     try {
       await gameDB.save(game);
       games = editing ? games.map((item) => (item === editing ? game : item)) : [...games, game];
@@ -450,6 +455,15 @@
     render();
     await fillMissingCovers();
   }
+
+  // Remembers when a game was finished, for the yearly recap.
+  function stampCompletion(game, previous) {
+    if (game.status !== "Completed") delete game.completedAt;
+    else if (previous !== "Completed") game.completedAt = new Date().toISOString();
+  }
+
+  // What features.js is allowed to use.
+  window.app = { get games() { return games; }, render, createElement, isValidGame, normalizeGame };
 
   start();
 })();

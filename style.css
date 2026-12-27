@@ -181,3 +181,20 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--text); }
 @media (hover: none) {
   .details { position: static; aspect-ratio: auto; opacity: 1; pointer-events: auto; }
 }
+
+/* 11. Banner polish: taller, framed near the top, soft fade behind the text */
+.hero { height: clamp(260px, 32vw, 440px); }
+.hero img { object-position: 50% 20%; }
+.hero-text { padding-top: 7rem; background: linear-gradient(transparent, rgb(8 6 6 / .7) 55%, rgb(8 6 6 / .95)); }
+.hero-text .meta { color: var(--text); }
+
+/* 12. Extra features */
+.toolbar { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.toolbar input { flex: 1 1 200px; }
+.toolbar select { width: auto; }
+.card[hidden] { display: none; }
+.card .actions { display: flex; flex-wrap: wrap; }
+.card.favorite h3::before { content: "★ "; color: var(--accent); }
+.banner { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+dialog p { margin-bottom: .5rem; }
+.bar { height: 6px; min-width: 2px; background: var(--accent); border-radius: 3px; margin-bottom: .5rem; }

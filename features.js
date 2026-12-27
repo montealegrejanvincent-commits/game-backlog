@@ -1,0 +1,214 @@
+"use strict";
+
+// Extra features. They use the small "app" object that script.js shares.
+(() => {
+  const el = app.createElement;
+  const $ = (selector) => document.querySelector(selector);
+  const button = (text, onClick) => {
+    const node = el("button", "", text);
+    node.type = "button";
+    node.addEventListener("click", onClick);
+    return node;
+  };
+  const select = (label, options) => {
+    const node = el("select");
+    node.setAttribute("aria-label", label);
+    options.forEach((option) => node.add(new Option(option, option)));
+    node.addEventListener("change", applyFilters);
+    return node;
+  };
+
+  // ---------- Search, filter, sort ----------
+  const search = el("input");
+  search.type = "search";
+  search.placeholder = "Search your library";
+  search.setAttribute("aria-label", "Search your library");
+  search.addEventListener("input", applyFilters);
+  const status = select("Status", ["All statuses", "Backlog", "Playing", "Completed", "Dropped", "On Hold", "Wishlist"]);
+  const genre = select("Genre", ["All genres"]);
+  const platform = select("Platform", ["All platforms"]);
+  const sorters = {
+    "Newest first": (a, b) => String(b.dateAdded).localeCompare(String(a.dateAdded)),
+    "Title A to Z": (a, b) => a.title.localeCompare(b.title),
+    "Most played": (a, b) => b.hoursPlayed - a.hoursPlayed,
+    "Highest rated": (a, b) => (b.rating || 0) - (a.rating || 0),
+  };
+  const sort = select("Sort by", Object.keys(sorters));
+  const empty = el("p", "meta", "No games match. Change the search or filters.");
+
+  const toolbar = el("div", "toolbar");
+  toolbar.append(search, status, genre, platform, sort,
+    button("Pick my next game", pickRandom),
+    button("Export backup", exportBackup),
+    button("Import backup", () => fileInput.click()));
+  const fileInput = el("input");
+  fileInput.type = "file";
+  fileInput.accept = ".json";
+  fileInput.hidden = true;
+  fileInput.addEventListener("change", importBackup);
+  const message = el("p", "meta");
+  message.setAttribute("role", "status");
+  $("#library-title").after(toolbar, fileInput, message, empty);
+
+  function refill(node, values) {
+    const chosen = node.value;
+    const first = node.options[0].text;
+    node.replaceChildren(...[first, ...[...new Set(values)].sort()].map((v) => new Option(v, v)));
+    node.value = [...node.options].some((o) => o.value === chosen) ? chosen : first;
+  }
+
+  // Hides and reorders the existing cards. Favorites always come first.
+  function applyFilters() {
+    const text = search.value.trim().toLowerCase();
+    const sorted = [...app.games].sort((a, b) => !!b.favorite - !!a.favorite || sorters[sort.value](a, b));
+    let shown = 0;
+    document.querySelectorAll("#game-grid .card").forEach((card) => {
+      const game = app.games.find((item) => String(item.id) === card.dataset.id);
+      const match = game.title.toLowerCase().includes(text) &&
+        (status.selectedIndex === 0 || game.status === status.value) &&
+        (genre.selectedIndex === 0 || game.genre === genre.value) &&
+        (platform.selectedIndex === 0 || game.platform.includes(platform.value));
+      card.hidden = !match;
+      card.style.order = sorted.indexOf(game);
+      shown += match;
+    });
+    empty.hidden = shown > 0;
+  }
+
+  // ---------- Details window ----------
+  const dialog = el("dialog");
+  document.body.append(dialog);
+
+  function showDetails(game) {
+    const image = el("img", "banner");
+    image.alt = "";
+    image.src = game.backgroundImage || game.cover || "";
+    image.hidden = !image.getAttribute("src");
+    const facts = [
+      ["Status", game.status], ["Genre", game.genre], ["Platforms", game.platform.join(", ")],
+      ["Released", game.releaseDate], ["Developer", game.developer], ["Publisher", game.publisher],
+      ["Hours played", game.hoursPlayed],
+      ["Last played", game.lastPlayed && new Date(game.lastPlayed).toLocaleDateString("en-CA")],
+      ["Your rating", game.rating && `${game.rating}/10`], ["Your review", game.review],
+    ].filter(([, value]) => value || value === 0);
+    dialog.replaceChildren(image, el("h2", "", game.title),
+      ...facts.map(([label, value]) => el("p", "", `${label}: ${value}`)),
+      el("p", "meta", game.description), button("Close", () => dialog.close()));
+    if (!dialog.open) dialog.showModal();
+  }
+
+  async function openDetails(game) {
+    showDetails(game);
+    if (game.description || !game.externalId) return;
+    try { // fetch once, then keep it in the database
+      const data = await rawg.details(game.externalId);
+      const names = (list) => (list || []).map((item) => item.name).join(", ");
+      Object.assign(game, { description: data.description_raw || "",
+        developer: names(data.developers), publisher: names(data.publishers) });
+      await gameDB.save(game);
+      if (dialog.open) showDetails(game);
+    } catch (error) {
+      console.warn("Could not load details:", error.message);
+    }
+  }
+
+  function pickRandom() {
+    const backlog = app.games.filter((game) => game.status === "Backlog");
+    if (!backlog.length) { message.textContent = "No games in your Backlog to pick from."; return; }
+    openDetails(backlog[Math.floor(Math.random() * backlog.length)]);
+  }
+
+  // ---------- Backup ----------
+  function exportBackup() {
+    const link = el("a");
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(app.games, null, 2)], { type: "application/json" }));
+    link.download = "backlog-backup.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  // Restores games. A game with the same id is overwritten by the backup.
+  async function importBackup() {
+    try {
+      const list = JSON.parse(await fileInput.files[0].text());
+      let count = 0;
+      for (const item of list) {
+        if (!item?.id || !app.isValidGame(item)) continue;
+        const game = app.normalizeGame(item);
+        game.dateAdded = String(game.dateAdded || "");
+        game.lastPlayed = game.lastPlayed ? String(game.lastPlayed) : null;
+        const index = app.games.findIndex((old) => old.id === game.id);
+        if (index < 0 && app.games.some((old) => old.title.toLowerCase() === game.title.toLowerCase())) continue;
+        await gameDB.save(game);
+        if (index < 0) app.games.push(game); else app.games[index] = game;
+        count += 1;
+      }
+      app.render();
+      message.textContent = `Imported ${count} games.`;
+    } catch (error) {
+      message.textContent = "That file is not a readable BACKLOG backup.";
+    }
+    fileInput.value = "";
+  }
+
+  // ---------- Charts and yearly recap ----------
+  const stats = el("section");
+  stats.id = "stats";
+  $("#recent").after(stats);
+  const link = el("a", "", "Stats");
+  link.href = "#stats";
+  $("nav").append(link);
+
+  function chart(title, rows) {
+    const box = el("div");
+    box.append(el("h3", "", title));
+    const max = Math.max(1, ...rows.map(([, value]) => value));
+    rows.forEach(([label, value]) => {
+      const bar = el("div", "bar");
+      bar.style.width = `${(value / max) * 100}%`;
+      box.append(el("p", "meta", `${label}: ${value}`), bar);
+    });
+    return box;
+  }
+
+  function renderStats() {
+    const owned = app.games.filter((game) => game.status !== "Wishlist");
+    const rated = owned.filter((game) => game.rating);
+    const average = rated.length ? (rated.reduce((sum, g) => sum + g.rating, 0) / rated.length).toFixed(1) : "none yet";
+    const year = new Date().getFullYear();
+    const done = owned.filter((g) => g.completedAt && new Date(g.completedAt).getFullYear() === year);
+    const recap = el("div");
+    recap.append(el("h3", "", `Your ${year} recap`),
+      el("p", "", `Games finished: ${done.length}`),
+      el("p", "", `Total hours in those games: ${done.reduce((sum, g) => sum + g.hoursPlayed, 0)}`),
+      el("p", "meta", done.map((g) => g.title).join(", ")),
+      el("p", "", `Average rating: ${average}`));
+    const charts = el("div", "recent");
+    charts.append(
+      chart("By status", ["Backlog", "Playing", "Completed", "Dropped", "On Hold", "Wishlist"]
+        .map((s) => [s, app.games.filter((g) => g.status === s).length])),
+      chart("Most played", [...owned].sort(sorters["Most played"]).slice(0, 5).map((g) => [g.title, g.hoursPlayed])),
+      recap);
+    stats.replaceChildren(el("h2", "", "Stats"), charts);
+  }
+
+  // ---------- Runs after every render in script.js ----------
+  app.onRender = () => {
+    refill(genre, app.games.map((game) => game.genre));
+    refill(platform, app.games.flatMap((game) => game.platform));
+    document.querySelectorAll("#game-grid .card").forEach((card) => {
+      const game = app.games.find((item) => String(item.id) === card.dataset.id);
+      const star = button(game.favorite ? "★" : "☆", async () => {
+        game.favorite = !game.favorite;
+        await gameDB.save(game);
+        app.render();
+      });
+      star.setAttribute("aria-label", `Favorite ${game.title}`);
+      star.setAttribute("aria-pressed", String(!!game.favorite));
+      card.classList.toggle("favorite", !!game.favorite);
+      card.querySelector(".actions").prepend(star, button("Details", () => openDetails(game)));
+    });
+    renderStats();
+    applyFilters();
+  };
+})();

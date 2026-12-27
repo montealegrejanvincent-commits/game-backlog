@@ -10,6 +10,7 @@
   <script src="api.js" defer></script>
   <script src="db.js" defer></script>
   <script src="script.js" defer></script>
+  <script src="features.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -73,7 +74,7 @@
       <label>Title <input name="title" required></label>
       <label>Genre <input name="genre"></label>
       <label>Platforms, separated by commas <input name="platform"></label>
-      <label>Status <select name="status"><option>Backlog</option><option>Playing</option><option>Completed</option><option>Dropped</option><option>On Hold</option></select></label>
+      <label>Status <select name="status"><option>Backlog</option><option>Playing</option><option>Completed</option><option>Dropped</option><option>On Hold</option><option>Wishlist</option></select></label>
       <label>Hours played <input name="hoursPlayed" type="number" min="0" step="0.1" value="0" required></label>
       <label>Rating, 1 to 10 <input name="rating" type="number" min="1" max="10"></label>
       <label>Cover image URL <input name="cover" type="url"></label>
