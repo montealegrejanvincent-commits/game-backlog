@@ -189,29 +189,87 @@
   link.href = "#stats";
   $("nav").append(link);
 
-  function chart(title, rows) {
-    const box = el("div");
-    box.append(el("h3", "", title));
-    const max = Math.max(1, ...rows.map(([, value]) => value));
-    rows.forEach(([label, value]) => {
-      const bar = el("div", "bar");
-      bar.style.width = `${(value / max) * 100}%`;
-      box.append(el("p", "meta", `${label}: ${value}`), bar);
-    });
+  const statCard = (title, ...content) => {
+    const box = el("div", "panel");
+    box.append(el("h3", "", title), ...content);
     return box;
+  };
+
+  // A labelled bar. "share" is a number from 0 to 1.
+  function barRow(label, value, share) {
+    const row = el("li");
+    const bar = el("div", "bar");
+    const fill = el("span");
+    fill.style.width = `${share * 100}%`;
+    bar.append(fill);
+    row.append(el("span", "", label), el("strong", "", value), bar);
+    return row;
+  }
+
+  function list(rows, emptyText) {
+    if (!rows.length) return el("p", "meta", emptyText);
+    const node = el("ul", "bars");
+    node.append(...rows);
+    return node;
   }
 
   function renderStats() {
     const owned = app.games.filter((game) => game.status !== "Wishlist");
     const rated = owned.filter((game) => game.rating);
-    const average = rated.length ? (rated.reduce((sum, g) => sum + g.rating, 0) / rated.length).toFixed(1) : "none yet";
-    const charts = el("div", "recent");
-    charts.append(
-      chart("By status", ["Backlog", "Playing", "Completed", "Dropped", "On Hold", "Wishlist"]
-        .map((s) => [s, app.games.filter((g) => g.status === s).length])),
-      chart("Most played", [...owned].sort(sorters["Most played"]).slice(0, 5).map((g) => [g.title, g.hoursPlayed])));
-    stats.replaceChildren(el("h2", "", "Stats"), el("p", "meta", `Average rating: ${average}`), charts);
+    const done = owned.filter((game) => game.status === "Completed").length;
+    const hours = owned.reduce((sum, game) => sum + game.hoursPlayed, 0);
+
+    const summary = el("div", "summary-tiles");
+    [["Games owned", owned.length],
+      ["Completion", `${owned.length ? Math.round((done / owned.length) * 100) : 0}%`],
+      ["Hours played", hours],
+      ["Average rating", rated.length ? (rated.reduce((sum, g) => sum + g.rating, 0) / rated.length).toFixed(1) : "–"],
+    ].forEach(([label, value]) => summary.append(statCard(label, el("p", "big", value))));
+
+    // Donut chart: each status gets a solid slice of the circle.
+    const colors = { Backlog: "#e5222e", Playing: "#ff8a8f", Completed: "#f4eeee",
+      "On Hold": "#8f0d18", Dropped: "#5c5052", Wishlist: "#3a1a1d" };
+    const legend = el("ul", "legend");
+    let start = 0;
+    const slices = Object.entries(colors).map(([name, color]) => {
+      const count = app.games.filter((game) => game.status === name).length;
+      const end = start + (count / (app.games.length || 1)) * 100;
+      const slice = `${color} ${start}% ${end}%`;
+      start = end;
+      const item = el("li", "", `${name}: ${count}`);
+      item.style.setProperty("--dot", color);
+      legend.append(item);
+      return slice;
+    });
+    const donut = el("div", "donut");
+    if (app.games.length) donut.style.background = `conic-gradient(${slices.join(", ")})`;
+    const status = el("div", "status-chart");
+    status.append(donut, legend);
+
+    const played = owned.filter((game) => game.hoursPlayed).sort(sorters["Most played"]).slice(0, 5);
+    const genres = Object.entries(owned.reduce((counts, game) => {
+      if (game.genre) counts[game.genre] = (counts[game.genre] || 0) + 1;
+      return counts;
+    }, {})).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+    const panels = el("div", "panels");
+    panels.append(
+      statCard("By status", status),
+      statCard("Most played", list(played.map((g) => barRow(g.title, `${g.hoursPlayed} h`, g.hoursPlayed / played[0].hoursPlayed)),
+        "Add hours to your games to fill this in.")),
+      statCard("Top genres", list(genres.map(([name, count]) => barRow(name, count, count / genres[0][1])), "No genres yet.")));
+    stats.replaceChildren(el("h2", "", "Stats"), summary, panels);
   }
+
+  // ---------- Stats is its own page, chosen by the address (#stats) ----------
+  function showPage() {
+    const onStats = location.hash === "#stats";
+    document.body.classList.toggle("stats-page", onStats);
+    if (onStats) window.scrollTo(0, 0);
+    else if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }
+  window.addEventListener("hashchange", showPage);
+  showPage();
 
   // ---------- Progress card extras ----------
   function renderRecord() {

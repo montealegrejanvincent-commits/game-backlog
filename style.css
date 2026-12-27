@@ -282,3 +282,36 @@ main { padding: 1.25rem; }
 .record .stats div { background: rgb(255 255 255 / .05); }
 .record .progress { margin-top: 1.5rem; }
 .record .progress::after { background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), rgb(0 0 0 / .55) calc(10% - 2px) 10%); }
+
+/* 20. Navigation bar across the top */
+.sidebar { position: sticky; top: 0; inset: 0 0 auto 0; width: auto; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; padding: .75rem 1.5rem; background: var(--bg); border-right: 0; border-bottom: 1px solid var(--line); }
+.sidebar .logo { margin: 0; }
+.sidebar nav { flex-direction: row; flex-wrap: wrap; }
+.sidebar .finder { order: 0; margin: 0 0 0 auto; width: min(320px, 100%); }
+#search-panel { left: auto; right: 0; }
+main { margin-left: 0; }
+section { scroll-margin-top: 5rem; }
+@media (max-width: 720px) {
+  .sidebar { padding: .5rem 1rem; }
+  .sidebar .finder { order: -1; width: 100%; }
+  section { scroll-margin-top: 10rem; }
+}
+
+/* 21. Solid red fills and the Stats page */
+.percent strong { background: none; color: var(--accent); }
+.record .progress span { background: var(--accent); }
+body:not(.stats-page) #stats { display: none; }
+body.stats-page main > :not(#stats):not(#notice) { display: none; }
+.summary-tiles, .panels { display: grid; gap: 1rem; margin-bottom: 1rem; }
+.summary-tiles { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.panels { grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 1.25rem; }
+.panel h3 { font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 1rem; }
+.big { font: 700 3.5rem/1 var(--display); color: var(--accent); }
+.status-chart { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; }
+.donut { width: 170px; aspect-ratio: 1; border-radius: 50%; background: var(--line); -webkit-mask: radial-gradient(transparent 52%, #000 53%); mask: radial-gradient(transparent 52%, #000 53%); }
+.legend, .bars { list-style: none; }
+.legend li::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: .5rem; border-radius: 50%; background: var(--dot); }
+.bars li { display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; margin-bottom: .9rem; }
+.panel .bar { grid-column: 1 / -1; height: 10px; margin: 0; background: var(--line); border-radius: 99px; overflow: hidden; }
+.panel .bar span { display: block; height: 100%; background: var(--accent); }
