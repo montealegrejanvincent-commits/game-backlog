@@ -338,6 +338,7 @@
     message.textContent = "Searching";
     try {
       const results = await rawg.search(title);
+      if (title !== document.querySelector("#search-input").value.trim()) return; // outdated reply
       message.textContent = results.length ? "" : "No games found. Try another title.";
       document.querySelector("#search-results").replaceChildren(...results.map(createResult));
     } catch (error) {

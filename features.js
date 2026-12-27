@@ -19,11 +19,6 @@
   };
 
   // ---------- Search, filter, sort ----------
-  const search = el("input");
-  search.type = "search";
-  search.placeholder = "Search your library";
-  search.setAttribute("aria-label", "Search your library");
-  search.addEventListener("input", applyFilters);
   const status = select("Status", ["All statuses", "Backlog", "Playing", "Completed", "Dropped", "On Hold", "Wishlist"]);
   const genre = select("Genre", ["All genres"]);
   const platform = select("Platform", ["All platforms"]);
@@ -37,7 +32,7 @@
   const empty = el("p", "meta", "No games match. Change the search or filters.");
 
   const toolbar = el("div", "toolbar");
-  toolbar.append(search, status, genre, platform, sort,
+  toolbar.append(status, genre, platform, sort,
     button("Pick my next game", pickRandom),
     button("Export backup", exportBackup),
     button("Import backup", () => fileInput.click()));
@@ -59,13 +54,11 @@
 
   // Hides and reorders the existing cards. Favorites always come first.
   function applyFilters() {
-    const text = search.value.trim().toLowerCase();
     const sorted = [...app.games].sort((a, b) => !!b.favorite - !!a.favorite || sorters[sort.value](a, b));
     let shown = 0;
     document.querySelectorAll("#game-grid .card").forEach((card) => {
       const game = app.games.find((item) => String(item.id) === card.dataset.id);
-      const match = game.title.toLowerCase().includes(text) &&
-        (status.selectedIndex === 0 || game.status === status.value) &&
+      const match = (status.selectedIndex === 0 || game.status === status.value) &&
         (genre.selectedIndex === 0 || game.genre === genre.value) &&
         (platform.selectedIndex === 0 || game.platform.includes(platform.value));
       card.hidden = !match;
@@ -74,6 +67,43 @@
     });
     empty.hidden = shown > 0;
   }
+
+  // ---------- One search box for everything ----------
+  const form = $("#search-form");
+  const input = $("#search-input");
+  const panel = $("#search-panel");
+  let timer;
+
+  // Your own games show instantly.
+  function showMatches() {
+    const text = input.value.trim().toLowerCase();
+    const found = app.games.filter((game) => game.title.toLowerCase().includes(text)).slice(0, 4);
+    const rows = found.map((game) => {
+      const row = el("li");
+      row.append(button(`${game.title} (${game.status})`, () => openDetails(game)));
+      return row;
+    });
+    if (!rows.length) rows.push(el("li", "meta", "Not in your library."));
+    $("#library-matches").replaceChildren(...rows);
+    panel.hidden = !text;
+  }
+
+  input.addEventListener("input", () => {
+    showMatches();
+    clearTimeout(timer);
+    $("#search-results").replaceChildren();
+    const long = input.value.trim().length >= 3;
+    $("#search-message").textContent = long ? "Searching" : "Type at least 3 letters.";
+    // Wait for a pause in typing, to avoid a request per letter.
+    if (long) timer = setTimeout(() => form.requestSubmit(), 500);
+  });
+  input.addEventListener("focus", showMatches);
+  form.addEventListener("submit", () => { clearTimeout(timer); showMatches(); });
+  const finder = $(".finder");
+  finder.addEventListener("keydown", (event) => { if (event.key === "Escape") panel.hidden = true; });
+  document.addEventListener("pointerdown", (event) => {
+    if (!finder.contains(event.target) && !event.target.closest("dialog")) panel.hidden = true;
+  });
 
   // ---------- Details window ----------
   const dialog = el("dialog");
@@ -151,7 +181,7 @@
     fileInput.value = "";
   }
 
-  // ---------- Charts and yearly recap ----------
+  // ---------- Charts ----------
   const stats = el("section");
   stats.id = "stats";
   $("#recent").after(stats);
@@ -175,21 +205,38 @@
     const owned = app.games.filter((game) => game.status !== "Wishlist");
     const rated = owned.filter((game) => game.rating);
     const average = rated.length ? (rated.reduce((sum, g) => sum + g.rating, 0) / rated.length).toFixed(1) : "none yet";
-    const year = new Date().getFullYear();
-    const done = owned.filter((g) => g.completedAt && new Date(g.completedAt).getFullYear() === year);
-    const recap = el("div");
-    recap.append(el("h3", "", `Your ${year} recap`),
-      el("p", "", `Games finished: ${done.length}`),
-      el("p", "", `Total hours in those games: ${done.reduce((sum, g) => sum + g.hoursPlayed, 0)}`),
-      el("p", "meta", done.map((g) => g.title).join(", ")),
-      el("p", "", `Average rating: ${average}`));
     const charts = el("div", "recent");
     charts.append(
       chart("By status", ["Backlog", "Playing", "Completed", "Dropped", "On Hold", "Wishlist"]
         .map((s) => [s, app.games.filter((g) => g.status === s).length])),
-      chart("Most played", [...owned].sort(sorters["Most played"]).slice(0, 5).map((g) => [g.title, g.hoursPlayed])),
-      recap);
-    stats.replaceChildren(el("h2", "", "Stats"), charts);
+      chart("Most played", [...owned].sort(sorters["Most played"]).slice(0, 5).map((g) => [g.title, g.hoursPlayed])));
+    stats.replaceChildren(el("h2", "", "Stats"), el("p", "meta", `Average rating: ${average}`), charts);
+  }
+
+  // ---------- Platform icons (from the Font Awesome icon library) ----------
+  const iconSheet = el("link");
+  iconSheet.rel = "stylesheet";
+  iconSheet.href = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css";
+  document.head.append(iconSheet);
+  const families = [[/playstation|^ps\d/i, "fa-playstation"], [/^pc$|windows/i, "fa-windows"], [/xbox/i, "fa-xbox"]];
+
+  function platformRow(game) {
+    const row = el("p", "meta platforms", game.genre);
+    const used = new Set(); // PlayStation 4 and 5 share one icon
+    game.platform.forEach((name) => {
+      const family = families.find(([pattern]) => pattern.test(name));
+      const key = family ? family[1] : name;
+      if (used.has(key)) return;
+      used.add(key);
+      const item = el("span", family ? `fa-brands ${key}` : "", family ? undefined : name);
+      if (family) {
+        item.setAttribute("role", "img");
+        item.setAttribute("aria-label", game.platform.filter((p) => family[0].test(p)).join(", "));
+        item.title = item.getAttribute("aria-label");
+      }
+      row.append(item);
+    });
+    return row;
   }
 
   // ---------- Runs after every render in script.js ----------
@@ -206,6 +253,7 @@
       star.setAttribute("aria-label", `Favorite ${game.title}`);
       star.setAttribute("aria-pressed", String(!!game.favorite));
       card.classList.toggle("favorite", !!game.favorite);
+      card.querySelector(".details .meta").replaceWith(platformRow(game));
       card.querySelector(".actions").prepend(star, button("Details", () => openDetails(game)));
     });
     renderStats();

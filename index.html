@@ -17,6 +17,18 @@
 
   <aside class="sidebar">
     <p class="logo">BACKLOG</p>
+    <div class="finder">
+      <form id="search-form" role="search">
+        <input id="search-input" type="search" autocomplete="off" aria-label="Search games" placeholder="Search games" required>
+      </form>
+      <div id="search-panel" hidden>
+        <h3>In your library</h3>
+        <ul id="library-matches"></ul>
+        <h3>Add from RAWG</h3>
+        <p id="search-message" class="meta" role="status"></p>
+        <ul id="search-results"></ul>
+      </div>
+    </div>
     <nav aria-label="Main">
       <a href="#dashboard">Dashboard</a>
       <a href="#recent">Recent</a>
@@ -52,13 +64,10 @@
 
     <section id="add" aria-labelledby="add-title">
       <h2 id="add-title">Add a game</h2>
-      <form id="search-form" class="search">
-        <input id="search-input" type="search" aria-label="Game title" placeholder="Search by title" required>
-        <button>Search</button>
-      </form>
+      
       <button type="button" id="add-manual">Add manually</button>
-      <p id="search-message" class="meta" role="status"></p>
-      <ul id="search-results" class="grid"></ul>
+      
+      
     </section>
 
     <section id="library" aria-labelledby="library-title">

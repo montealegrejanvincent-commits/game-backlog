@@ -198,3 +198,51 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--text); }
 .banner { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 dialog p { margin-bottom: .5rem; }
 .bar { height: 6px; min-width: 2px; background: var(--accent); border-radius: 3px; margin-bottom: .5rem; }
+
+/* 13. Backlog games stay black and white until you hover over them */
+#game-grid .card:has(.status-backlog) .cover img { filter: grayscale(1); transition: filter .3s; }
+#game-grid .card:has(.status-backlog):hover .cover img { filter: none; }
+
+/* 14. Sidebar search */
+.sidebar { z-index: 5; }
+.finder { position: relative; margin-bottom: 1rem; }
+.finder input { width: 100%; }
+#search-panel { position: absolute; top: calc(100% + .5rem); left: 0; width: min(380px, 90vw); max-height: 70vh; overflow-y: auto; padding: .75rem; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 12px 30px #000; }
+#search-panel[hidden] { display: none; }
+#search-panel h3 { margin: .5rem 0; font-size: 1rem; color: var(--muted); }
+#search-panel ul { list-style: none; }
+#library-matches button { width: 100%; margin-bottom: .25rem; text-align: left; background: var(--surface); border-color: var(--line); }
+#search-results .card { display: flex; margin-bottom: .5rem; }
+#search-results .cover { width: 90px; flex: none; aspect-ratio: 1; padding: 0; border: 0; }
+#search-results .card-body { flex: 1; min-width: 0; padding: .5rem .75rem; }
+#search-results button { width: auto; padding: .3rem .7rem; }
+@media (max-width: 720px) {
+  .sidebar { flex-wrap: wrap; gap: .5rem; }
+  .finder { order: -1; width: 100%; margin: 0; }
+}
+
+/* 15. Details window: a big square */
+dialog[open]:not(#game-dialog) {
+  width: min(900px, 92vw, 92vh);
+  height: min(900px, 92vw, 92vh);
+  max-width: none;
+  max-height: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  column-gap: 1.5rem;
+  overflow-y: auto;
+}
+dialog:not(#game-dialog) :is(.banner, h2, .meta, button) { grid-column: 1 / -1; }
+dialog:not(#game-dialog) .banner { aspect-ratio: auto; height: min(360px, 38vh); object-position: 50% 20%; }
+dialog:not(#game-dialog) .banner[hidden] { display: none; }
+dialog:not(#game-dialog) button { justify-self: end; margin-top: 1rem; }
+@media (max-width: 600px) { dialog[open]:not(#game-dialog) { grid-template-columns: 1fr; } }
+
+/* 16. Full-width library, outline buttons, platform icons */
+main { max-width: none; }
+#game-grid { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 1.25rem; }
+.card .actions button, .card .actions .remove { background: transparent; border-color: rgb(255 255 255 / .4); color: var(--text); }
+.card .actions button:hover { border-color: var(--accent); }
+.platforms { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.platforms .fa-brands { font-size: 1.15rem; color: var(--text); }
