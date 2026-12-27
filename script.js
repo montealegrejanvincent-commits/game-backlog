@@ -101,9 +101,8 @@
       const current = playing[slide];
       const text = createElement("div", "hero-text");
       text.append(
-        createElement("p", "", "Now playing"),
         createElement("h2", "", current.title),
-        createElement("p", "meta", `${current.hoursPlayed} hours, ${current.platform.join(", ")}`)
+        window.app.platformRow?.(current, false) ?? createElement("p", "meta", current.platform.join(", "))
       );
       const next = createElement("div", "slide");
       next.append(createArt(current.backgroundImage || current.cover, current.title), text);

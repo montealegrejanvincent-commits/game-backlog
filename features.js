@@ -237,8 +237,8 @@
   document.head.append(iconSheet);
   const families = [[/playstation|^ps\d/i, "fa-playstation"], [/^pc$|windows/i, "fa-windows"], [/xbox/i, "fa-xbox"]];
 
-  function platformRow(game) {
-    const row = el("p", "meta platforms", game.genre);
+  function platformRow(game, withGenre = true) {
+    const row = el("p", "meta platforms", withGenre ? game.genre : undefined);
     const used = new Set(); // PlayStation 4 and 5 share one icon
     game.platform.forEach((name) => {
       const family = families.find(([pattern]) => pattern.test(name));
@@ -256,6 +256,8 @@
     });
     return row;
   }
+
+  app.platformRow = platformRow; // the banner uses it too
 
   // ---------- Runs after every render in script.js ----------
   app.onRender = () => {
