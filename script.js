@@ -42,7 +42,7 @@
       backlog: countStatus("Backlog"),
       dropped: countStatus("Dropped"),
       onhold: countStatus("On Hold"),
-      hours: list.reduce((sum, game) => sum + game.hoursPlayed, 0),
+      hours: Math.round(list.reduce((sum, game) => sum + game.hoursPlayed, 0) * 100) / 100,
       completionRate: list.length ? Math.round((completed / list.length) * 100) : 0,
     };
   }

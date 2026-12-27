@@ -234,7 +234,7 @@
     if (location.hash !== "#stats") return; // don't draw a page nobody sees
     const owned = app.games.filter((game) => game.status !== "Wishlist");
     const done = owned.filter((game) => game.status === "Completed").length;
-    const hours = owned.reduce((sum, game) => sum + game.hoursPlayed, 0);
+    const hours = Math.round(owned.reduce((sum, game) => sum + game.hoursPlayed, 0) * 100) / 100;
     const top = [...owned].sort(sorters["Most played"])[0];
     const field = statMode === "Rating" ? "rating" : "hoursPlayed";
     const list = app.games.filter((game) => statStatus === "All" || game.status === statStatus)
@@ -358,6 +358,53 @@
   try { saved = localStorage.getItem("backlog-theme") || "dark"; } catch (error) { /* use dark */ }
   setTheme(saved);
 
+  // ---------- Session timer ----------
+  // Only the start time is saved, so the timer survives a refresh or a closed tab.
+  $('#game-form [name="hoursPlayed"]').step = "any"; // timed hours have two decimals
+
+  function elapsed(start) {
+    const total = Math.max(0, Math.floor((Date.now() - new Date(start)) / 1000));
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${Math.floor(total / 3600)}:${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}`;
+  }
+
+  async function toggleTimer(game) {
+    const before = { ...game };
+    if (game.startedAt) {
+      let hours = (Date.now() - new Date(game.startedAt)) / 3600000;
+      if (hours > 12 && !confirm(`This session ran ${elapsed(game.startedAt)}. Add it all? Cancel discards it.`)) hours = 0;
+      game.hoursPlayed = Math.round((game.hoursPlayed + hours) * 100) / 100;
+      if (hours) Object.assign(game, { lastPlayed: new Date().toISOString(), playtimeSource: "timer" });
+      delete game.startedAt;
+    } else {
+      const running = app.games.find((item) => item.startedAt);
+      if (running) { alert(`Stop the timer for ${running.title} first.`); return; }
+      game.startedAt = new Date().toISOString();
+    }
+    try {
+      await gameDB.save(game);
+    } catch (error) {
+      delete game.startedAt;
+      Object.assign(game, before);
+      alert("Could not save the session.");
+    }
+    app.render();
+  }
+
+  function addTimer(card, game) {
+    const control = button(game.startedAt ? "Stop" : "Start", () => toggleTimer(game));
+    control.setAttribute("aria-label", `${control.textContent} timer for ${game.title}`);
+    card.querySelector(".actions").prepend(control);
+    if (!game.startedAt) return;
+    const badge = el("p", "timer", `● ${elapsed(game.startedAt)}`);
+    badge.dataset.start = game.startedAt;
+    card.append(badge); // visible even when you aren't hovering
+  }
+
+  setInterval(() => document.querySelectorAll(".timer").forEach((badge) => {
+    badge.textContent = `● ${elapsed(badge.dataset.start)}`;
+  }), 1000);
+
   // ---------- Runs after every render in script.js ----------
   app.onRender = () => {
     refill(genre, app.games.map((game) => game.genre));
@@ -374,6 +421,7 @@
       card.classList.toggle("favorite", !!game.favorite);
       card.querySelector(".details .meta").replaceWith(platformRow(game));
       card.querySelector(".actions").prepend(star, button("Details", () => openDetails(game)));
+      addTimer(card, game);
     });
     renderStats();
     renderRecord();
