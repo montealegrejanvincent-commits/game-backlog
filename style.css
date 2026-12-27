@@ -315,3 +315,15 @@ body.stats-page main > :not(#stats):not(#notice) { display: none; }
 .bars li { display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; margin-bottom: .9rem; }
 .panel .bar { grid-column: 1 / -1; height: 10px; margin: 0; background: var(--line); border-radius: 99px; overflow: hidden; }
 .panel .bar span { display: block; height: 100%; background: var(--accent); }
+
+/* 22. Light mode */
+:root[data-theme="light"] { color-scheme: light; --bg: #faf6f6; --surface: #fff; --line: #ecd9da; --text: #1c1213; --muted: #6e5d5f; --accent: #d11521; }
+/* Panels on top of artwork stay dark so their text is readable. */
+:is(.details, .hero) { --text: #f4eeee; --muted: #c4b6b7; --surface: #160d0e; --line: #3a1a1d; color: var(--text); }
+[data-theme="light"] .record { background: rgb(255 255 255 / .75); border-color: var(--line); box-shadow: 0 20px 40px rgb(0 0 0 / .15); }
+[data-theme="light"] .record .stats div { background: rgb(0 0 0 / .04); }
+[data-theme="light"] #search-panel { box-shadow: 0 12px 30px rgb(0 0 0 / .2); }
+[data-theme="light"] :is(.status-completed, .status-playing) { color: var(--accent); }
+[data-theme="light"] .details :is(.status-completed, .status-playing) { color: #ff8a8f; }
+.theme-toggle { width: 42px; height: 42px; padding: 0; border-radius: 50%; background: var(--surface); border-color: var(--line); color: var(--text); font-size: 1.2rem; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }

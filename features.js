@@ -227,7 +227,7 @@
     ].forEach(([label, value]) => summary.append(statCard(label, el("p", "big", value))));
 
     // Donut chart: each status gets a solid slice of the circle.
-    const colors = { Backlog: "#e5222e", Playing: "#ff8a8f", Completed: "#f4eeee",
+    const colors = { Backlog: "#e5222e", Playing: "#ff8a8f", Completed: "var(--text)",
       "On Hold": "#8f0d18", Dropped: "#5c5052", Wishlist: "#3a1a1d" };
     const legend = el("ul", "legend");
     let start = 0;
@@ -316,6 +316,41 @@
   }
 
   app.platformRow = platformRow; // the banner uses it too
+
+  // ---------- Light and dark mode ----------
+  const root = document.documentElement;
+  const toggle = button("", switchTheme);
+  toggle.className = "theme-toggle";
+  $(".sidebar").append(toggle);
+
+  function setTheme(theme) {
+    root.dataset.theme = theme;
+    const light = theme === "light";
+    toggle.textContent = light ? "☾" : "☀"; // shows what you would switch to
+    toggle.setAttribute("aria-label", `Switch to ${light ? "dark" : "light"} mode`);
+    try { localStorage.setItem("backlog-theme", theme); } catch (error) { /* not saved */ }
+  }
+
+  function switchTheme() {
+    const next = root.dataset.theme === "light" ? "dark" : "light";
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still || !document.startViewTransition) { setTheme(next); return; }
+
+    // The new theme grows in a circle from the middle of the button.
+    const box = toggle.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    document.startViewTransition(() => setTheme(next)).ready.then(() => {
+      root.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 600, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" });
+      toggle.animate({ transform: ["rotate(-180deg) scale(.4)", "rotate(0) scale(1)"] }, { duration: 600 });
+    });
+  }
+
+  let saved = "dark";
+  try { saved = localStorage.getItem("backlog-theme") || "dark"; } catch (error) { /* use dark */ }
+  setTheme(saved);
 
   // ---------- Runs after every render in script.js ----------
   app.onRender = () => {
