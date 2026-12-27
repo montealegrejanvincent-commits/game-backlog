@@ -213,10 +213,27 @@
     stats.replaceChildren(el("h2", "", "Stats"), el("p", "meta", `Average rating: ${average}`), charts);
   }
 
+  // ---------- Progress card extras ----------
+  function renderRecord() {
+    const top = [...app.games].sort(sorters["Most played"])[0];
+    $("#top-game").textContent = top?.hoursPlayed ? `Most played: ${top.title}` : "Add hours to see your most played game";
+    const done = app.games.filter((game) => game.status === "Completed").slice(-8);
+    $("#markers").replaceChildren(...done.map((game) => {
+      const marker = el("img");
+      marker.src = game.cover || "";
+      marker.alt = marker.title = `Completed: ${game.title}`;
+      return marker;
+    }));
+  }
+
   // ---------- Platform icons (from the Font Awesome icon library) ----------
   const iconSheet = el("link");
   iconSheet.rel = "stylesheet";
   iconSheet.href = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css";
+  iconSheet.addEventListener("load", async () => {
+    const fonts = await document.fonts.load('400 1em "Font Awesome 6 Brands"');
+    if (fonts.length) document.body.classList.add("icons-ready");
+  });
   document.head.append(iconSheet);
   const families = [[/playstation|^ps\d/i, "fa-playstation"], [/^pc$|windows/i, "fa-windows"], [/xbox/i, "fa-xbox"]];
 
@@ -233,6 +250,7 @@
         item.setAttribute("role", "img");
         item.setAttribute("aria-label", game.platform.filter((p) => family[0].test(p)).join(", "));
         item.title = item.getAttribute("aria-label");
+        item.dataset.name = { "fa-playstation": "PlayStation", "fa-windows": "PC", "fa-xbox": "Xbox" }[key];
       }
       row.append(item);
     });
@@ -257,6 +275,7 @@
       card.querySelector(".actions").prepend(star, button("Details", () => openDetails(game)));
     });
     renderStats();
+    renderRecord();
     applyFilters();
   };
 })();
