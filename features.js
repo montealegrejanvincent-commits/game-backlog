@@ -321,6 +321,23 @@
     return row;
   }
 
+  app.openDetails = openDetails;
+
+  // The recent rows slide in one by one, the first time you scroll to them.
+  if (window.IntersectionObserver) {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const watcher = new IntersectionObserver(([entry]) => {
+      const rows = document.querySelectorAll("#recent li");
+      if (!entry.isIntersecting || !rows.length) return;
+      watcher.disconnect();
+      if (still) return;
+      rows.forEach((row, number) => row.animate(
+        [{ opacity: 0, transform: "translateX(-24px)" }, { opacity: 1, transform: "none" }],
+        { duration: 450, delay: (number % 3) * 110, easing: "ease-out", fill: "backwards" }));
+    }, { threshold: 0.2 });
+    watcher.observe($("#recent"));
+  }
+
   app.platformRow = platformRow; // the banner uses it too
 
   // ---------- Light and dark mode ----------

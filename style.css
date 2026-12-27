@@ -354,3 +354,18 @@ body.stats-page #stats { max-width: 960px; margin: 1.5rem auto; }
 
 /* 24. Session timer */
 .timer { position: absolute; top: .6rem; left: .6rem; z-index: 2; padding: .2rem .7rem; border-radius: 99px; background: #e5222e; color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
+
+/* 25. Recent lists: thumbnails and thin lines, movement on hover */
+.recent li { display: block; padding: 0; border: 0; }
+#recent h2 { font-size: 1.5rem; margin-bottom: .5rem; }
+#recent h2::after { content: ""; display: block; width: 36px; height: 3px; margin-top: .35rem; background: var(--accent); transition: width .3s; }
+#recent > div:hover h2::after { width: 90px; }
+.recent-row { position: relative; display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 1rem; width: 100%; padding: .75rem 0; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; color: var(--text); text-align: left; transition: padding .25s ease; }
+.recent-row::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 100%; height: 1px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .35s ease; }
+.recent-row img { width: 96px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; overflow: hidden; transition: transform .35s ease; }
+.recent-text { display: flex; flex-direction: column; min-width: 0; }
+.recent-text strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-row:hover, .recent-row:focus-visible { padding-left: .5rem; }
+.recent-row:hover::after, .recent-row:focus-visible::after { transform: scaleX(1); }
+.recent-row:hover img, .recent-row:focus-visible img { transform: scale(1.12) rotate(-2deg); }
+@media (prefers-reduced-motion: reduce) { .recent-row, .recent-row img, .recent-row::after, #recent h2::after { transition: none; } }

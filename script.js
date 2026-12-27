@@ -155,6 +155,15 @@
     }
   }
 
+// "Today", "Yesterday", "4 days ago", then the date itself.
+  function ago(value) {
+    const day = (date) => new Date(new Date(date).toLocaleDateString("en-CA"));
+    const days = Math.round((day(Date.now()) - day(value)) / 86400000);
+    if (days === 0) return "Today";
+    if (days === 1) return "Yesterday";
+    return days > 1 && days < 7 ? `${days} days ago` : new Date(value).toLocaleDateString("en-CA");
+  }
+
   // Newest first by any date field; games without that date are left out.
   function renderRecent(selector, field) {
     const rows = games
@@ -163,8 +172,14 @@
       .slice(0, 3)
       .map((game) => {
         const row = createElement("li");
-        row.append(createElement("span", "", game.title),
-          createElement("span", "meta", new Date(game[field]).toLocaleDateString("en-CA")));
+        const open = createElement("button", "recent-row");
+        open.type = "button";
+        const text = createElement("span", "recent-text");
+        text.append(createElement("strong", "", game.title),
+          createElement("span", "meta", `${game.status} · ${formatTime(game.hoursPlayed)}`));
+        open.append(createArt(game.cover, game.title, 420), text, createElement("span", "meta", ago(game[field])));
+        open.addEventListener("click", () => window.app.openDetails?.(game));
+        row.append(open);
         return row;
       });
     if (!rows.length) rows.push(createElement("li", "meta", "Nothing recorded yet."));
