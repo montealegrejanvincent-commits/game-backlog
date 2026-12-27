@@ -369,3 +369,20 @@ body.stats-page #stats { max-width: 960px; margin: 1.5rem auto; }
 .recent-row:hover::after, .recent-row:focus-visible::after { transform: scaleX(1); }
 .recent-row:hover img, .recent-row:focus-visible img { transform: scale(1.12) rotate(-2deg); }
 @media (prefers-reduced-motion: reduce) { .recent-row, .recent-row img, .recent-row::after, #recent h2::after { transition: none; } }
+
+/* 26. No red lines on hover */
+.recent-row::after { display: none; }
+#recent > div:hover h2::after { width: 36px; }
+
+/* 27. Bigger recent lists */
+#recent h2 { font-size: 2.2rem; }
+.recent-row { grid-template-columns: 180px minmax(0, 1fr) auto; gap: 1.25rem; padding: 1rem 0; }
+.recent-row img { width: 180px; border-radius: 10px; }
+.recent-text strong { font-size: 1.35rem; }
+.recent-row .meta { font-size: 1.05rem; }
+@media (max-width: 720px) { .recent-row { grid-template-columns: 100px minmax(0, 1fr) auto; } .recent-row img { width: 100px; } }
+
+/* 28. Login screen */
+.login { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--bg); }
+.login form { width: min(360px, 90vw); }
+.login button { width: 100%; margin-top: .5rem; }
