@@ -32,7 +32,7 @@
         const login = { email: fields.namedItem("email").value, password: fields.namedItem("password").value };
         message.textContent = "Please wait";
         const { data, error } = event.submitter?.value === "up"
-          ? await client.auth.signUp(login)
+          ? await client.auth.signUp({ ...login, options: { emailRedirectTo: location.origin + location.pathname } })
           : await client.auth.signInWithPassword(login);
         if (error) message.textContent = error.message;
         else if (!data.session) message.textContent = "Check your email to confirm, then log in.";
