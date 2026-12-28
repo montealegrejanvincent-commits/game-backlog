@@ -129,6 +129,7 @@
     },
     getAll: async () => check(await table().select("data")).map((row) => row.data),
     save: async (game) => check(await table().upsert({ id: String(game.id), data: game })),
+    saveMany: async (games) => check(await table().upsert(games.map((game) => ({ id: String(game.id), data: game })))),
     remove: async (id) => check(await table().delete().eq("id", String(id))),
   });
 })();

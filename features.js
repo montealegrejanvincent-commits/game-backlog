@@ -159,25 +159,37 @@
 
   // Restores games. A game with the same id is overwritten by the backup.
   async function importBackup() {
+    message.textContent = "Importing, please don't refresh…";
+    let report;
     try {
       const list = JSON.parse(await fileInput.files[0].text());
-      let count = 0;
+      const incoming = new Map(); // one entry per id
+      let invalid = 0;
+      let duplicate = 0;
       for (const item of list) {
-        if (!item?.id || !app.isValidGame(item)) continue;
+        if (!item?.id || !app.isValidGame(item)) { invalid += 1; continue; }
+        const title = item.title.toLowerCase();
+        if (app.games.some((old) => old.id !== item.id && old.title.toLowerCase() === title)) { duplicate += 1; continue; }
         const game = app.normalizeGame(item);
         game.dateAdded = String(game.dateAdded || "");
         game.lastPlayed = game.lastPlayed ? String(game.lastPlayed) : null;
-        const index = app.games.findIndex((old) => old.id === game.id);
-        if (index < 0 && app.games.some((old) => old.title.toLowerCase() === game.title.toLowerCase())) continue;
-        await gameDB.save(game);
-        if (index < 0) app.games.push(game); else app.games[index] = game;
-        count += 1;
+        incoming.set(game.id, game);
       }
+      const games = [...incoming.values()];
+      if (gameDB.saveMany) await gameDB.saveMany(games); // one request online
+      else for (const game of games) await gameDB.save(game);
+      games.forEach((game) => {
+        const index = app.games.findIndex((old) => old.id === game.id);
+        if (index < 0) app.games.push(game); else app.games[index] = game;
+      });
       app.render();
-      message.textContent = `Imported ${count} games.`;
+      report = `Imported ${games.length} of ${list.length} games. Already in your library under another ID: ${duplicate}. Unreadable: ${invalid}.`;
     } catch (error) {
-      message.textContent = "That file is not a readable BACKLOG backup.";
+      console.error(error);
+      report = `Import failed: ${error.message}`;
     }
+    message.textContent = report;
+    alert(report);
     fileInput.value = "";
   }
 
