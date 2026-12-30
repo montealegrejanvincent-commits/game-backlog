@@ -404,6 +404,7 @@
       if (hours > 12 && !confirm(`This session ran ${elapsed(game.startedAt)}. Add it all? Cancel discards it.`)) hours = 0;
       game.hoursPlayed = Math.round((game.hoursPlayed + hours) * 100) / 100;
       if (hours) Object.assign(game, { lastPlayed: new Date().toISOString(), playtimeSource: "timer" });
+      window.logSession?.(game.title, game.startedAt, hours);
       delete game.startedAt;
     } else {
       const running = app.games.find((item) => item.startedAt);
