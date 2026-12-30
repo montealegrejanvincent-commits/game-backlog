@@ -6,10 +6,13 @@
   // A failed email link leaves "#error=..." in the address. On refresh Supabase
   // reads it as a failed login and deletes your session, so remove it first.
   if (location.hash.includes("error_description=")) {
+    alert(new URLSearchParams(location.hash.slice(1)).get("error_description"));
     history.replaceState(null, "", location.pathname + location.search);
   }
   const client = window.supabase.createClient(CLOUD.url, CLOUD.publishableKey);
   const table = () => client.from("games");
+  let ready;
+  window.cloudReady = new Promise((resolve) => { ready = resolve; });
   const check = ({ data, error }) => { if (error) throw error; return data; };
 
   // A password box with its own Show/Hide button.
@@ -102,6 +105,27 @@
     });
   }
 
+  // Connecting proves the Discord account is yours; the bot then records its games.
+  async function addDiscord() {
+    const { data, error } = await client.auth.getUserIdentities();
+    if (error) return;
+    const linked = data.identities.find((identity) => identity.provider === "discord");
+    const button = document.createElement("button");
+    button.textContent = linked ? "Disconnect Discord" : "Connect Discord";
+    button.addEventListener("click", async () => {
+      const question = linked
+        ? "Stop recording your Discord playtime?"
+        : "BACKLOG's bot will record which games you play on Discord, and when, to add up your hours. Connect?";
+      if (!confirm(question)) return;
+      const result = linked
+        ? await client.auth.unlinkIdentity(linked)
+        : await client.auth.linkIdentity({ provider: "discord", options: { redirectTo: location.origin + location.pathname } });
+      if (result.error) alert(result.error.message);
+      else if (linked) location.reload();
+    });
+    document.querySelector(".sidebar").append(button);
+  }
+
   function addLogout(username) {
     if (username) {
       const hello = document.createElement("span");
@@ -125,7 +149,9 @@
       localStorage.removeItem("rawg-key"); // no longer needed
       window.rawgProxy = async (path, params) =>
         check(await client.functions.invoke("rawg", { body: { path, params } }));
+      await addDiscord();
       addLogout(session.user?.user_metadata?.username);
+      ready({ client, user: session.user });
     },
     getAll: async () => check(await table().select("data")).map((row) => row.data),
     save: async (game) => check(await table().upsert({ id: String(game.id), data: game })),
